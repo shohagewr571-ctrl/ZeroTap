@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f6f8fc">
+<title>ZERO TAP</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+/* ============================================================
+   ZERO TAP — Design Tokens
+   ============================================================ */
+:root {
+  /* ---- Light mode (default) ---- */
+  --bg-void:    #f5f7fb;
+  --bg-deep:    #ffffff;
+  --bg-card:    rgba(255,255,255,0.85);
+  --bg-glass:   rgba(255,255,255,0.72);
+  --border:     rgba(30,58,138,0.10);
+  --border-glow:rgba(37,99,235,0.30);
+  --cyan:       #2563eb;
+  --cyan-dim:   #1d4ed8;
+  --violet:     #7c3aed;
+  --violet-dim: #6d28d9;
+  --gold:       #d97706;
+  --gold-dim:   #b45309;
+  --green:      #16a34a;
+  --red:        #dc2626;
+  --white:      #0f172a;
+  --muted:      #64748b;
+  --text-dim:   #94a3b8;
+  --grad-from:  #0f172a;
+  --font:       'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --r-card:     18px;
+  --r-btn:      12px;
+  --shadow-core: 0 0 60px rgba(37,99,235,0.16), 0 0 120px rgba(124,58,237,0.10);
+  --shadow-card: 0 2px 16px rgba(15,23,42,0.06), 0 0 0 1px var(--border);
+  --transition:  0.22s cubic-bezier(0.4,0,0.2,1);
+}
+
+html[data-theme="dark"] {
+  --bg-void:    #020817;
+  --bg-deep:    #060e24;
+  --bg-card:    rgba(10,20,50,0.72);
+  --bg-glass:   rgba(15,30,70,0.55);
+  --border:     rgba(80,140,255,0.18);
+  --border-glow:rgba(80,200,255,0.35);
+  --cyan:       #38d9f5;
+  --cyan-dim:   #1ca8c4;
+  --violet:     #8b5cf6;
+  --violet-dim: #6741c5;
+  --gold:       #f5c638;
+  --gold-dim:   #c49a20;
+  --green:      #22c55e;
+  --red:        #ef4444;
+  --white:      #f0f6ff;
+  --muted:      #7ba4cc;
+  --text-dim:   #4a7099;
+  --grad-from:  #ffffff;
+  --shadow-core: 0 0 80px rgba(56,217,245,0.4), 0 0 160px rgba(139,92,246,0.2);
+  --shadow-card: 0 4px 32px rgba(0,0,0,0.5), 0 0 0 1px var(--border);
+}
+
+* { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%; width: 100%;
+  overflow: hidden;
+  background: var(--bg-void);
+  color: var(--white);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ============================================================
+   SPLASH SCREEN
+   ============================================================ */
+#splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--bg-void);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 28px;
+}
+#splash .splash-logo {
+  font-size: 42px; font-weight: 900; letter-spacing: 6px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+#splash .splash-core {
+  width: 100px; height: 100px;
+  animation: splash-pulse 1.4s ease-in-out infinite;
+}
+#splash .splash-status {
+  font-size: 13px; color: var(--muted); letter-spacing: 2px;
+  text-transform: uppercase;
+}
+#splash .splash-bar {
+  width: 180px; height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 99px; overflow: hidden;
+}
+#splash .splash-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  width: 0%; transition: width 0.3s ease;
+}
+@keyframes splash-pulse { 0%,100%{transform:scale(1);filter:drop-shadow(0 0 20px var(--cyan))} 50%{transform:scale(1.08);filter:drop-shadow(0 0 40px var(--cyan))} }
+
+/* ============================================================
+   MAIN APP LAYOUT
+   ============================================================ */
+#app {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  background: var(--bg-void);
+  overflow: hidden;
+  opacity: 0; transition: opacity 0.5s ease;
+}
+#app.ready { opacity: 1; }
+
+/* ============================================================
+   PAGES
+   ============================================================ */
+.page {
+  position: absolute; inset: 0; bottom: 70px;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 0 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  transform: translateY(8px);
+}
+.page.active {
+  opacity: 1; pointer-events: all;
+  transform: translateY(0);
+}
+.page::-webkit-scrollbar { display: none; }
+
+/* ============================================================
+   HOME PAGE
+   ============================================================ */
+.home-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 10px;
+}
+.home-top .user-info {
+  display: flex; align-items: center; gap: 10px;
+}
+.avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 15px; color: #fff;
+  flex-shrink: 0; position: relative; overflow: hidden;
+}
+.avatar::after {
+  content: ''; position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(56,217,245,0.5);
+}
+.user-name { font-size: 15px; font-weight: 700; color: var(--white); }
+.user-level {
+  font-size: 11px; color: var(--cyan);
+  background: rgba(56,217,245,0.12);
+  padding: 2px 8px; border-radius: 99px;
+  font-weight: 600;
+}
+.settings-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--bg-glass); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: var(--transition);
+  font-size: 17px;
+}
+.settings-btn:active { transform: scale(0.9); background: var(--bg-card); }
+
+/* Balance */
+.balance-section {
+  text-align: center; padding: 10px 18px 6px;
+}
+.balance-label { font-size: 12px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+.balance-amount {
+  font-size: 38px; font-weight: 900; letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--grad-from) 30%, var(--cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  line-height: 1.1; margin: 4px 0 2px;
+}
+.balance-lifetime { font-size: 12px; color: var(--text-dim); }
+.balance-lifetime span { color: var(--muted); }
+
+/* Core area */
+.core-container {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 14px 0 10px;
+  position: relative; min-height: 240px;
+}
+.core-wrap {
+  position: relative; width: 200px; height: 200px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+
+/* Outer rotating ring */
+.core-ring-outer {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--cyan);
+  border-right-color: rgba(56,217,245,0.3);
+  animation: spin-slow 4s linear infinite;
+}
+.core-ring-mid {
+  position: absolute; inset: 12px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-bottom-color: var(--violet);
+  border-left-color: rgba(139,92,246,0.3);
+  animation: spin-slow 6s linear infinite reverse;
+}
+.core-ring-inner {
+  position: absolute; inset: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(56,217,245,0.2);
+  animation: spin-slow 3s linear infinite;
+}
+
+/* Core body */
+.core-body {
+  position: absolute; inset: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(80,220,255,0.22), rgba(139,92,246,0.18) 50%, rgba(10,20,50,0.95));
+  border: 1.5px solid rgba(56,217,245,0.35);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.08s ease, filter 0.08s ease;
+  box-shadow: var(--shadow-core), inset 0 0 30px rgba(56,217,245,0.08);
+}
+.core-body:active, .core-body.tapped {
+  transform: scale(0.94);
+  filter: brightness(1.3);
+}
+.core-symbol {
+  font-size: 52px; font-weight: 900;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  line-height: 1;
+  animation: symbol-breathe 3s ease-in-out infinite;
+}
+@keyframes symbol-breathe { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+/* Particles */
+.core-particles {
+  position: absolute; inset: 0; pointer-events: none;
+  border-radius: 50%;
+  animation: particles-rotate 8s linear infinite;
+}
+.particle {
+  position: absolute; width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+}
+
+/* Glow pulse underneath */
+.core-glow {
+  position: absolute;
+  width: 160px; height: 40px;
+  bottom: -10px;
+  background: radial-gradient(ellipse, rgba(56,217,245,0.25), transparent 70%);
+  filter: blur(8px);
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+@keyframes glow-pulse { 0%,100%{opacity:0.6;transform:scaleX(1)} 50%{opacity:1;transform:scaleX(1.15)} }
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes particles-rotate { to { transform: rotate(360deg); } }
+
+/* Energy bar */
+.energy-section {
+  margin: 4px 18px;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  backdrop-filter: blur(12px);
+}
+.energy-top {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.energy-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.energy-val { font-size: 13px; font-weight: 700; color: var(--white); }
+.energy-regen { font-size: 11px; color: var(--cyan); }
+.energy-track {
+  height: 6px; background: rgba(255,255,255,0.06);
+  border-radius: 99px; overflow: hidden; position: relative;
+}
+.energy-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  transition: width 0.5s ease;
+  position: relative;
+}
+.energy-fill::after {
+  content: ''; position: absolute; right: 0; top: -1px;
+  width: 10px; height: 8px; border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+/* Quick stats strip */
+.stats-strip {
+  display: flex; gap: 10px;
+  margin: 10px 18px 0;
+}
+.stat-card {
+  flex: 1; padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+.stat-card .sv { font-size: 15px; font-weight: 800; color: var(--white); }
+.stat-card .sl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+/* Floating reward numbers */
+#reward-layer {
+  position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+}
+.float-num {
+  position: absolute;
+  font-size: 22px; font-weight: 900;
+  color: var(--cyan);
+  text-shadow: 0 0 12px var(--cyan);
+  pointer-events: none;
+  animation: float-up 1s ease-out forwards;
+  white-space: nowrap;
+}
+.float-num.big { color: var(--gold); text-shadow: 0 0 12px var(--gold); font-size: 28px; }
+@keyframes float-up {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: 1; transform: translateY(-70px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-110px) scale(0.8); }
+}
+
+/* Tap ripple */
+.tap-ripple {
+  position: absolute; border-radius: 50%;
+  border: 2px solid var(--cyan);
+  animation: ripple-out 0.6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple-out {
+  0% { width: 20px; height: 20px; margin-left: -10px; margin-top: -10px; opacity: 0.8; }
+  100% { width: 120px; height: 120px; margin-left: -60px; margin-top: -60px; opacity: 0; }
+}
+
+/* ============================================================
+   BOOST PAGE
+   ============================================================ */
+.page-header {
+  padding: 20px 18px 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.page-title { font-size: 22px; font-weight: 900; }
+.page-subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+.boost-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; padding: 0 18px;
+}
+.boost-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 16px;
+  backdrop-filter: blur(12px);
+  transition: var(--transition);
+  cursor: pointer;
+  position: relative; overflow: hidden;
+}
+.boost-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(56,217,245,0.06), transparent);
+  pointer-events: none;
+}
+.boost-card:active { transform: scale(0.97); border-color: var(--border-glow); }
+.boost-card.active-boost { border-color: var(--cyan); box-shadow: 0 0 20px rgba(56,217,245,0.2); }
+.boost-card.cooldown { opacity: 0.6; }
+.boost-icon { font-size: 30px; margin-bottom: 10px; }
+.boost-name { font-size: 13px; font-weight: 800; color: var(--white); margin-bottom: 4px; }
+.boost-desc { font-size: 11px; color: var(--muted); line-height: 1.4; margin-bottom: 10px; }
+.boost-timer { font-size: 11px; color: var(--cyan); font-weight: 600; }
+.boost-btn {
+  width: 100%; padding: 8px;
+  background: linear-gradient(135deg, var(--cyan-dim), var(--violet-dim));
+  border: none; border-radius: 8px;
+  color: #fff; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: var(--transition);
+  margin-top: 8px;
+}
+.boost-btn:active { transform: scale(0.96); }
+.boost-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Daily Section in Boost */
+.daily-section { padding: 20px 18px 0; }
+.section-title {
+  font-size: 16px; font-weight: 800; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.day-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 4px;
+  text-align: center;
+  transition: var(--transition);
+}
+.day-card.claimed { border-color: var(--green); background: rgba(34,197,94,0.1); }
+.day-card.today { border-color: var(--cyan); box-shadow: 0 0 12px rgba(56,217,245,0.25); }
+.day-card.future { opacity: 0.4; }
+.day-card .d-day { font-size: 9px; color: var(--muted); text-transform: uppercase; }
+.day-card .d-icon { font-size: 16px; margin: 3px 0; }
+.day-card .d-val { font-size: 9px; font-weight: 700; color: var(--gold); }
+
+/* ============================================================
+   MISSIONS PAGE
+   ============================================================ */
+.tabs {
+  display: flex; gap: 6px;
+  padding: 0 18px 14px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab-btn {
+  padding: 7px 16px; border-radius: 99px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--muted); font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+  white-space: nowrap; flex-shrink: 0;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(56,217,245,0.2), rgba(139,92,246,0.2));
+  border-color: var(--cyan); color: var(--cyan);
+}
+
+.mission-list { display: flex; flex-direction: column; gap: 10px; padding: 0 18px; }
+.mission-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 14px;
+  backdrop-filter: blur(12px);
+  transition: var(--transition);
+}
+.mission-card.completed { opacity: 0.6; }
+.m-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(56,217,245,0.15), rgba(139,92,246,0.15));
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.m-body { flex: 1; min-width: 0; }
+.m-title { font-size: 13px; font-weight: 700; color: var(--white); }
+.m-reward { font-size: 12px; color: var(--gold); font-weight: 600; margin-top: 2px; }
+.m-progress { margin-top: 6px; }
+.m-prog-bar {
+  height: 4px; background: rgba(255,255,255,0.06);
+  border-radius: 99px; overflow: hidden;
+}
+.m-prog-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+}
+.m-prog-text { font-size: 10px; color: var(--muted); margin-top: 3px; }
+.m-action {
+  padding: 7px 14px; border-radius: 8px;
+  font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: var(--transition);
+  white-space: nowrap; flex-shrink: 0;
+  border: none;
+}
+.m-action.claim {
+  background: linear-gradient(135deg, var(--cyan-dim), var(--violet-dim));
+  color: #fff;
+}
+.m-action.claim:active { transform: scale(0.93); }
+.m-action.done {
+  background: rgba(34,197,94,0.15);
+  border: 1px solid var(--green);
+  color: var(--green);
+  cursor: default;
+}
+.m-action.locked {
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* ============================================================
+   FRIENDS PAGE
+   ============================================================ */
+.referral-hero {
+  margin: 0 18px 16px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(56,217,245,0.1), rgba(139,92,246,0.1));
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  text-align: center;
+}
+.referral-hero .rh-icon { font-size: 40px; margin-bottom: 10px; }
+.referral-hero .rh-title { font-size: 18px; font-weight: 900; }
+.referral-hero .rh-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+.ref-stats {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px; margin: 0 18px 16px;
+}
+.ref-stat {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; text-align: center;
+}
+.ref-stat .rs-val { font-size: 20px; font-weight: 900; color: var(--white); }
+.ref-stat .rs-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+.ref-link-box {
+  margin: 0 18px 16px;
+  padding: 14px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.ref-link-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.ref-link-row { display: flex; gap: 8px; align-items: center; }
+.ref-link-text {
+  flex: 1; padding: 9px 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 11px; color: var(--cyan);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.copy-btn {
+  padding: 9px 14px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--cyan-dim), var(--violet-dim));
+  border: none; color: #fff; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: var(--transition); flex-shrink: 0;
+}
+.copy-btn:active { transform: scale(0.93); }
+
+.invite-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 18px 20px;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--cyan-dim), var(--violet-dim));
+  border: none; border-radius: var(--r-btn);
+  color: #fff; font-size: 15px; font-weight: 800;
+  cursor: pointer; transition: var(--transition);
+  box-shadow: 0 4px 20px rgba(56,217,245,0.25);
+}
+.invite-btn:active { transform: scale(0.97); }
+
+.ref-list-title { font-size: 14px; font-weight: 800; padding: 0 18px; margin-bottom: 10px; }
+.friend-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.friend-card .fc-rank { font-size: 13px; font-weight: 700; color: var(--muted); width: 24px; flex-shrink: 0; }
+.friend-card .fc-info { flex: 1; }
+.friend-card .fc-name { font-size: 13px; font-weight: 700; }
+.friend-card .fc-joined { font-size: 11px; color: var(--muted); }
+.friend-card .fc-earned { font-size: 13px; font-weight: 700; color: var(--gold); }
+
+/* ============================================================
+   RANKING PAGE
+   ============================================================ */
+.leaderboard-filters {
+  display: flex; gap: 6px; padding: 0 18px 14px;
+  overflow-x: auto;
+}
+.leaderboard-filters::-webkit-scrollbar { display: none; }
+
+.podium {
+  display: flex; align-items: flex-end; justify-content: center;
+  gap: 12px; padding: 10px 18px 24px;
+}
+.podium-item {
+  flex: 1; max-width: 110px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.podium-avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 800;
+  position: relative;
+}
+.podium-item:nth-child(1) .podium-avatar {
+  width: 64px; height: 64px; font-size: 24px;
+  box-shadow: 0 0 24px rgba(245,198,56,0.5);
+  border: 2px solid var(--gold);
+}
+.podium-crown {
+  position: absolute; top: -14px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 18px;
+}
+.podium-name { font-size: 12px; font-weight: 700; text-align: center; }
+.podium-score { font-size: 11px; color: var(--gold); font-weight: 700; }
+.podium-plinth {
+  width: 100%; border-radius: 8px 8px 0 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px 0; font-size: 20px; font-weight: 900;
+}
+.podium-item:nth-child(1) .podium-plinth { height: 64px; background: linear-gradient(180deg, rgba(245,198,56,0.2), rgba(245,198,56,0.05)); border: 1px solid rgba(245,198,56,0.3); color: var(--gold); }
+.podium-item:nth-child(2) .podium-plinth { height: 48px; background: var(--bg-card); border: 1px solid var(--border); color: var(--muted); }
+.podium-item:nth-child(3) .podium-plinth { height: 36px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-dim); }
+
+.lb-list { padding: 0 18px; }
+.lb-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; margin-bottom: 8px;
+  transition: var(--transition);
+}
+.lb-row.me { border-color: var(--cyan); box-shadow: 0 0 14px rgba(56,217,245,0.15); }
+.lb-rank { font-size: 14px; font-weight: 800; color: var(--muted); width: 28px; flex-shrink: 0; }
+.lb-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--violet-dim), var(--cyan-dim));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.lb-info { flex: 1; }
+.lb-name { font-size: 13px; font-weight: 700; }
+.lb-lvl { font-size: 11px; color: var(--muted); }
+.lb-score { font-size: 13px; font-weight: 800; color: var(--cyan); text-align: right; }
+
+/* ============================================================
+   UPGRADES PAGE
+   ============================================================ */
+.upgrades-grid { display: flex; flex-direction: column; gap: 10px; padding: 0 18px; }
+.upgrade-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--r-card); padding: 16px;
+  display: flex; align-items: center; gap: 14px;
+  backdrop-filter: blur(12px); transition: var(--transition);
+}
+.upgrade-card:active { border-color: var(--border-glow); }
+.upg-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(56,217,245,0.15), rgba(139,92,246,0.15));
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.upg-body { flex: 1; min-width: 0; }
+.upg-name { font-size: 14px; font-weight: 800; }
+.upg-effect { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.upg-next { font-size: 11px; color: var(--cyan); margin-top: 3px; }
+.upg-level {
+  font-size: 10px; color: var(--violet);
+  background: rgba(139,92,246,0.12);
+  padding: 2px 8px; border-radius: 99px; font-weight: 700;
+  display: inline-block; margin-top: 4px;
+}
+.upg-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.upg-cost { font-size: 12px; font-weight: 700; color: var(--gold); }
+.upg-btn {
+  padding: 8px 16px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--cyan-dim), var(--violet-dim));
+  border: none; color: #fff; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: var(--transition);
+}
+.upg-btn:active { transform: scale(0.93); }
+.upg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ============================================================
+   PROFILE PAGE
+   ============================================================ */
+.profile-hero {
+  display: flex; flex-direction: column;
+  align-items: center; padding: 20px 18px 16px;
+  gap: 10px;
+}
+.profile-avatar-big {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 800;
+  border: 3px solid rgba(56,217,245,0.4);
+  box-shadow: 0 0 24px rgba(56,217,245,0.3);
+}
+.profile-username { font-size: 22px; font-weight: 900; }
+.profile-id { font-size: 12px; color: var(--muted); }
+.profile-level-badge {
+  padding: 4px 16px; border-radius: 99px;
+  background: linear-gradient(135deg, rgba(56,217,245,0.2), rgba(139,92,246,0.2));
+  border: 1px solid var(--cyan);
+  font-size: 13px; font-weight: 700; color: var(--cyan);
+}
+
+.profile-stats {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; margin: 0 18px 16px;
+}
+.p-stat {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px;
+}
+.p-stat .ps-val { font-size: 18px; font-weight: 900; color: var(--white); }
+.p-stat .ps-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; }
+
+.achievements-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; margin: 0 18px;
+}
+.achievement {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 8px;
+  text-align: center; transition: var(--transition);
+}
+.achievement.unlocked { border-color: var(--gold); background: rgba(245,198,56,0.06); }
+.achievement .ach-icon { font-size: 24px; margin-bottom: 6px; }
+.achievement .ach-name { font-size: 10px; font-weight: 700; color: var(--muted); }
+.achievement.unlocked .ach-name { color: var(--gold); }
+.achievement.locked { opacity: 0.4; filter: grayscale(1); }
+
+/* ============================================================
+   SETTINGS PAGE
+   ============================================================ */
+.settings-section { padding: 0 18px 14px; }
+.settings-group-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; padding: 0 4px; }
+.setting-row {
+  display: flex; align-items: center;
+  padding: 14px 16px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; margin-bottom: 8px;
+  gap: 12px; cursor: pointer; transition: var(--transition);
+}
+.setting-row:active { transform: scale(0.98); }
+.setting-icon { font-size: 20px; flex-shrink: 0; }
+.setting-label { flex: 1; font-size: 14px; font-weight: 600; }
+.setting-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+/* Toggle */
+.toggle {
+  width: 44px; height: 24px; border-radius: 99px;
+  background: rgba(255,255,255,0.1); position: relative;
+  transition: background 0.22s ease; flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.toggle.on { background: var(--cyan); border-color: var(--cyan); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: transform 0.22s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle.on::after { transform: translateX(20px); }
+
+/* ============================================================
+   WALLET PAGE
+   ============================================================ */
+.wallet-hero {
+  margin: 0 18px 16px;
+  padding: 22px;
+  background: linear-gradient(135deg, rgba(56,217,245,0.12), rgba(139,92,246,0.12));
+  border: 1px solid var(--border-glow);
+  border-radius: var(--r-card); text-align: center;
+}
+.wallet-hero .wh-label { font-size: 12px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+.wallet-hero .wh-amount { font-size: 36px; font-weight: 900; margin: 8px 0 4px; background: linear-gradient(135deg, var(--grad-from) 30%, var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.wallet-hero .wh-sub { font-size: 12px; color: var(--muted); }
+.wallet-rows { margin: 0 18px; }
+.wallet-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; margin-bottom: 8px;
+}
+.wr-label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.wr-val { font-size: 14px; font-weight: 700; color: var(--white); }
+
+/* ============================================================
+   BOTTOM NAV
+   ============================================================ */
+#bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: 70px;
+  background: var(--bg-deep);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -2px 16px rgba(15,23,42,0.05);
+  backdrop-filter: blur(20px);
+  display: flex; align-items: center;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.nav-item {
+  flex: 1; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px; cursor: pointer;
+  position: relative; transition: var(--transition);
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-item .n-icon { font-size: 22px; transition: var(--transition); }
+.nav-item .n-label { font-size: 10px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; transition: var(--transition); }
+.nav-item.active .n-icon { filter: drop-shadow(0 0 8px var(--cyan)); }
+.nav-item.active .n-label { color: var(--cyan); }
+.nav-item.active::before {
+  content: ''; position: absolute; top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 32px; height: 2px; border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+}
+
+/* ============================================================
+   MODALS / TOASTS
+   ============================================================ */
+#toast-container {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  z-index: 9000; display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  padding: 10px 20px; border-radius: 99px;
+  background: rgba(6,14,36,0.95);
+  border: 1px solid var(--border-glow);
+  font-size: 13px; font-weight: 700; color: var(--white);
+  backdrop-filter: blur(20px);
+  animation: toast-in 0.3s ease, toast-out 0.3s ease 2.2s forwards;
+  white-space: nowrap;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+.toast.success { border-color: var(--green); color: var(--green); }
+.toast.error { border-color: var(--red); color: var(--red); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-10px); } }
+
+/* Level up modal */
+#levelup-modal {
+  position: fixed; inset: 0; z-index: 8000;
+  background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+#levelup-modal.show { opacity: 1; pointer-events: all; }
+.lum-card {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-glow);
+  border-radius: 24px; padding: 32px 28px;
+  text-align: center; max-width: 300px; width: 90%;
+  box-shadow: 0 0 60px rgba(56,217,245,0.25);
+  animation: lum-in 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes lum-in { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.lum-icon { font-size: 56px; margin-bottom: 12px; }
+.lum-title { font-size: 26px; font-weight: 900; background: linear-gradient(135deg, var(--cyan), var(--violet)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.lum-sub { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.lum-close {
+  margin-top: 20px; padding: 12px 32px;
+  background: linear-gradient(135deg, var(--cyan-dim), var(--violet-dim));
+  border: none; border-radius: 12px;
+  color: #fff; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: var(--transition);
+}
+.lum-close:active { transform: scale(0.96); }
+
+/* Onboarding */
+#onboarding {
+  position: fixed; inset: 0; z-index: 7000;
+  background: var(--bg-void);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0; padding: 30px 24px;
+}
+.ob-step { display: none; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+.ob-step.active { display: flex; }
+.ob-icon { font-size: 64px; animation: ob-bounce 1.5s ease-in-out infinite; }
+@keyframes ob-bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.ob-title { font-size: 26px; font-weight: 900; }
+.ob-desc { font-size: 15px; color: var(--muted); line-height: 1.6; }
+.ob-dots { display: flex; gap: 8px; margin-top: 20px; }
+.ob-dot { width: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.15); transition: var(--transition); }
+.ob-dot.active { width: 24px; background: var(--cyan); }
+.ob-next {
+  margin-top: 24px; padding: 14px 40px;
+  background: linear-gradient(135deg, var(--cyan-dim), var(--violet-dim));
+  border: none; border-radius: 14px;
+  color: #fff; font-size: 16px; font-weight: 800;
+  cursor: pointer; transition: var(--transition);
+  box-shadow: 0 4px 20px rgba(56,217,245,0.3);
+}
+.ob-next:active { transform: scale(0.96); }
+.ob-skip { margin-top: 14px; font-size: 13px; color: var(--text-dim); cursor: pointer; padding: 8px; }
+.ob-skip:active { color: var(--muted); }
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+.glow-text { text-shadow: 0 0 20px currentColor; }
+.gradient-text { background: linear-gradient(135deg, var(--cyan), var(--violet)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.section-gap { height: 16px; }
+.offline-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5000;
+  background: var(--red); text-align: center;
+  padding: 8px; font-size: 12px; font-weight: 700;
+  display: none;
+}
+.offline-bar.show { display: block; }
+
+/* Connection lost overlay */
+#conn-overlay {
+  position: fixed; inset: 0; z-index: 6000;
+  background: rgba(2,8,23,0.9); backdrop-filter: blur(8px);
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px;
+}
+#conn-overlay.show { display: flex; }
+.co-icon { font-size: 48px; }
+.co-title { font-size: 20px; font-weight: 800; color: var(--red); }
+.co-sub { font-size: 14px; color: var(--muted); }
+.co-retry {
+  padding: 12px 28px; border-radius: 12px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--white); font-size: 14px; font-weight: 700;
+  cursor: pointer;
+}
+
+/* Page header gradient for pages that aren't home */
+.pg-gradient-header {
+  background: linear-gradient(180deg, rgba(56,217,245,0.06) 0%, transparent 100%);
+  padding-bottom: 4px;
+}
+
+/* Scrollable inner containers */
+.scroll-inner { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.scroll-inner::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================= SPLASH -->
+<div id="splash">
+  <div class="splash-logo">ZERO TAP</div>
+  <svg class="splash-core" viewBox="0 0 100 100">
+    <defs>
+      <radialGradient id="cg" cx="40%" cy="40%">
+        <stop offset="0%" stop-color="#38d9f5" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.2"/>
+      </radialGradient>
+    </defs>
+    <circle cx="50" cy="50" r="46" fill="url(#cg)" stroke="#38d9f5" stroke-width="1.5" stroke-dasharray="8 4" opacity="0.7"/>
+    <circle cx="50" cy="50" r="34" fill="rgba(10,20,50,0.8)" stroke="#8b5cf6" stroke-width="1"/>
+    <text x="50" y="62" text-anchor="middle" fill="url(#tg)" font-size="38" font-weight="900" font-family="system-ui">0</text>
+    <defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38d9f5"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient></defs>
+  </svg>
+  <div class="splash-status" id="splash-status">Initializing ZERO Network...</div>
+  <div class="splash-bar"><div class="splash-fill" id="splash-fill"></div></div>
+</div>
+
+<!-- ======================================================= ONBOARDING -->
+<div id="onboarding" style="display:none">
+  <div class="ob-step active" id="ob0">
+    <div class="ob-icon"><i class="fa-solid fa-bolt"></i></div>
+    <div class="ob-title">Welcome to<br><span class="gradient-text">ZERO TAP</span></div>
+    <div class="ob-desc">The futuristic tap-to-earn game where you harness the power of the ZERO CORE.</div>
+  </div>
+  <div class="ob-step" id="ob1">
+    <div class="ob-icon"><i class="fa-solid fa-hand-pointer"></i></div>
+    <div class="ob-title">Tap the Core</div>
+    <div class="ob-desc">Tap the ZERO CORE to generate ZERO energy. The more you tap, the more you earn.</div>
+  </div>
+  <div class="ob-step" id="ob2">
+    <div class="ob-icon"><i class="fa-solid fa-gem"></i></div>
+    <div class="ob-title">Earn ZERO</div>
+    <div class="ob-desc">Every tap generates ZERO tokens. Watch your balance grow in real-time.</div>
+  </div>
+  <div class="ob-step" id="ob3">
+    <div class="ob-icon"><i class="fa-solid fa-rocket"></i></div>
+    <div class="ob-title">Upgrade Your Power</div>
+    <div class="ob-desc">Spend ZERO to upgrade tap power, energy capacity, and unlock auto generation.</div>
+  </div>
+  <div class="ob-step" id="ob4">
+    <div class="ob-icon"><i class="fa-solid fa-users"></i></div>
+    <div class="ob-title">Invite Friends</div>
+    <div class="ob-desc">Earn bonus ZERO for every friend you bring into the ZERO network.</div>
+  </div>
+  <div class="ob-dots">
+    <div class="ob-dot active"></div>
+    <div class="ob-dot"></div>
+    <div class="ob-dot"></div>
+    <div class="ob-dot"></div>
+    <div class="ob-dot"></div>
+  </div>
+  <button class="ob-next" onclick="ZT.ob.next()">Continue</button>
+  <div class="ob-skip" onclick="ZT.ob.skip()">Skip intro</div>
+</div>
+
+<!-- ======================================================= APP -->
+<div id="app">
+
+  <!-- Pages -->
+  <div class="page active" id="page-home">
+    <!-- Top bar -->
+    <div class="home-top">
+      <div class="user-info">
+        <div class="avatar" id="user-avatar">Z</div>
+        <div>
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-level" id="user-level-badge">LVL 1</div>
+        </div>
+      </div>
+      <div class="settings-btn" onclick="ZT.nav.go('settings')"><i class="fa-solid fa-gear"></i></div>
+    </div>
+
+    <!-- Balance -->
+    <div class="balance-section">
+      <div class="balance-label">ZERO Balance</div>
+      <div class="balance-amount" id="balance-display">0</div>
+      <div class="balance-lifetime">Lifetime: <span id="lifetime-display">0 ZERO</span></div>
+    </div>
+
+    <!-- Core -->
+    <div class="core-container">
+      <div class="core-glow"></div>
+      <div class="core-wrap" id="core-wrap">
+        <div class="core-ring-outer"></div>
+        <div class="core-ring-mid"></div>
+        <div class="core-ring-inner"></div>
+        <!-- Particles -->
+        <div class="core-particles" id="core-particles"></div>
+        <div class="core-body" id="core-body">
+          <div class="core-symbol">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Energy -->
+    <div class="energy-section">
+      <div class="energy-top">
+        <div class="energy-label"><i class="fa-solid fa-bolt"></i> Energy</div>
+        <div>
+          <span class="energy-val" id="energy-display">1000 / 1000</span>
+          <span class="energy-regen" id="energy-regen"> · +1/s</span>
+        </div>
+      </div>
+      <div class="energy-track">
+        <div class="energy-fill" id="energy-fill" style="width:100%"></div>
+      </div>
+    </div>
+
+    <!-- Stats strip -->
+    <div class="stats-strip">
+      <div class="stat-card">
+        <div class="sv" id="tap-power-display">+1</div>
+        <div class="sl">Tap Power</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="total-taps-display">0</div>
+        <div class="sl">Total Taps</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="autogen-display">0/hr</div>
+        <div class="sl">Auto Gen</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOST PAGE -->
+  <div class="page" id="page-boost">
+    <div class="pg-gradient-header">
+      <div class="page-header">
+        <div>
+          <div class="page-title"><i class="fa-solid fa-bolt"></i> Boosts</div>
+          <div class="page-subtitle">Supercharge your ZERO generation</div>
+        </div>
+      </div>
+    </div>
+    <div class="boost-grid" id="boost-grid"></div>
+
+    <div class="daily-section">
+      <div class="section-title"><i class="fa-solid fa-calendar-days"></i> Daily Reward</div>
+      <div class="day-grid" id="day-grid"></div>
+      <div style="margin-top:12px" id="daily-btn-wrap"></div>
+    </div>
+
+    <div class="section-gap"></div>
+
+    <!-- Upgrades inline in boost -->
+    <div style="padding: 0 18px 4px">
+      <div class="section-title"><i class="fa-solid fa-wrench"></i> Quick Upgrade</div>
+    </div>
+    <div class="upgrades-grid" id="boost-upgrades-grid"></div>
+    <div class="section-gap"></div>
+  </div>
+
+  <!-- MISSIONS PAGE -->
+  <div class="page" id="page-missions">
+    <div class="pg-gradient-header">
+      <div class="page-header">
+        <div>
+          <div class="page-title"><i class="fa-solid fa-bullseye"></i> Missions</div>
+          <div class="page-subtitle">Complete tasks to earn ZERO</div>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab-btn active" onclick="ZT.missions.setTab('daily',this)">Daily</div>
+        <div class="tab-btn" onclick="ZT.missions.setTab('social',this)">Social</div>
+        <div class="tab-btn" onclick="ZT.missions.setTab('special',this)">Special</div>
+        <div class="tab-btn" onclick="ZT.missions.setTab('partner',this)">Partner</div>
+      </div>
+    </div>
+    <div class="mission-list" id="mission-list"></div>
+    <div class="section-gap"></div>
+  </div>
+
+  <!-- FRIENDS PAGE -->
+  <div class="page" id="page-friends">
+    <div class="pg-gradient-header">
+      <div class="page-header">
+        <div>
+          <div class="page-title"><i class="fa-solid fa-users"></i> Friends</div>
+          <div class="page-subtitle">Grow your ZERO network</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="referral-hero">
+      <div class="rh-icon"><i class="fa-solid fa-globe"></i></div>
+      <div class="rh-title">Referral Program</div>
+      <div class="rh-sub">Earn <strong style="color:var(--cyan)">5–10% ZERO</strong> for every friend you invite</div>
+    </div>
+
+    <div class="ref-stats">
+      <div class="ref-stat">
+        <div class="rs-val" id="ref-total">0</div>
+        <div class="rs-label">Invited</div>
+      </div>
+      <div class="ref-stat">
+        <div class="rs-val" id="ref-active">0</div>
+        <div class="rs-label">Active</div>
+      </div>
+      <div class="ref-stat">
+        <div class="rs-val" id="ref-earned">0</div>
+        <div class="rs-label">Earned</div>
+      </div>
+    </div>
+
+    <div class="ref-link-box">
+      <div class="ref-link-label">Your Referral Link</div>
+      <div class="ref-link-row">
+        <div class="ref-link-text" id="ref-link">https://t.me/ZeroTapBot?start=ref_...</div>
+        <button class="copy-btn" onclick="ZT.friends.copyLink()">Copy</button>
+      </div>
+    </div>
+
+    <button class="invite-btn" onclick="ZT.friends.invite()">
+      <span><i class="fa-solid fa-paper-plane"></i></span> Invite Friends via Telegram
+    </button>
+
+    <div class="ref-list-title">Your Referrals</div>
+    <div id="friend-list"></div>
+    <div class="section-gap"></div>
+  </div>
+
+  <!-- RANKING PAGE -->
+  <div class="page" id="page-ranking">
+    <div class="pg-gradient-header">
+      <div class="page-header">
+        <div>
+          <div class="page-title"><i class="fa-solid fa-trophy"></i> Ranking</div>
+          <div class="page-subtitle">Global ZERO leaderboard</div>
+        </div>
+      </div>
+      <div class="leaderboard-filters tabs">
+        <div class="tab-btn active" onclick="ZT.ranking.setFilter('today',this)">Today</div>
+        <div class="tab-btn" onclick="ZT.ranking.setFilter('week',this)">Weekly</div>
+        <div class="tab-btn" onclick="ZT.ranking.setFilter('month',this)">Monthly</div>
+        <div class="tab-btn" onclick="ZT.ranking.setFilter('all',this)">All Time</div>
+      </div>
+    </div>
+    <div class="podium" id="podium"></div>
+    <div class="lb-list" id="lb-list"></div>
+    <div class="section-gap"></div>
+  </div>
+
+  <!-- WALLET PAGE (accessed from profile) -->
+  <div class="page" id="page-wallet">
+    <div class="pg-gradient-header">
+      <div class="page-header">
+        <div>
+          <div class="page-title"><i class="fa-solid fa-gem"></i> Wallet</div>
+          <div class="page-subtitle">Your ZERO treasury</div>
+        </div>
+      </div>
+    </div>
+    <div class="wallet-hero">
+      <div class="wh-label">Total Balance</div>
+      <div class="wh-amount" id="wallet-amount">0 ZERO</div>
+      <div class="wh-sub">ZERO Network • Demo Mode</div>
+    </div>
+    <div class="wallet-rows" id="wallet-rows"></div>
+    <div class="section-gap"></div>
+  </div>
+
+  <!-- PROFILE PAGE (also accessed via bottom nav placeholder or settings) -->
+  <div class="page" id="page-profile">
+    <div class="profile-hero">
+      <div class="profile-avatar-big" id="profile-avatar-big">Z</div>
+      <div class="profile-username" id="profile-username">ZeroUser</div>
+      <div class="profile-id" id="profile-id">ID: #000000</div>
+      <div class="profile-level-badge" id="profile-level-full"><i class="fa-solid fa-bolt"></i> Level 1 — Novice</div>
+    </div>
+    <div class="profile-stats" id="profile-stats"></div>
+    <div style="padding: 0 18px; margin-bottom: 10px">
+      <div class="section-title"><i class="fa-solid fa-medal"></i> Achievements</div>
+    </div>
+    <div class="achievements-grid" id="achievements-grid"></div>
+    <div class="section-gap"></div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div class="page" id="page-settings">
+    <div class="pg-gradient-header">
+      <div class="page-header">
+        <div>
+          <div class="page-title"><i class="fa-solid fa-gear"></i> Settings</div>
+          <div class="page-subtitle">ZERO TAP preferences</div>
+        </div>
+      </div>
+    </div>
+    <div id="settings-content"></div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div id="bottom-nav">
+    <div class="nav-item active" onclick="ZT.nav.go('home')" data-page="home">
+      <div class="n-icon"><i class="fa-solid fa-house"></i></div>
+      <div class="n-label">Home</div>
+    </div>
+    <div class="nav-item" onclick="ZT.nav.go('boost')" data-page="boost">
+      <div class="n-icon"><i class="fa-solid fa-bolt"></i></div>
+      <div class="n-label">Boost</div>
+    </div>
+    <div class="nav-item" onclick="ZT.nav.go('missions')" data-page="missions">
+      <div class="n-icon"><i class="fa-solid fa-bullseye"></i></div>
+      <div class="n-label">Missions</div>
+    </div>
+    <div class="nav-item" onclick="ZT.nav.go('friends')" data-page="friends">
+      <div class="n-icon"><i class="fa-solid fa-users"></i></div>
+      <div class="n-label">Friends</div>
+    </div>
+    <div class="nav-item" onclick="ZT.nav.go('ranking')" data-page="ranking">
+      <div class="n-icon"><i class="fa-solid fa-trophy"></i></div>
+      <div class="n-label">Ranking</div>
+    </div>
+  </div>
+
+</div><!-- end #app -->
+
+<!-- Overlays -->
+<div id="reward-layer"></div>
+<div id="toast-container"></div>
+<div id="levelup-modal">
+  <div class="lum-card">
+    <div class="lum-icon"><i class="fa-solid fa-sparkles"></i></div>
+    <div class="lum-title" id="lum-title">LEVEL UP!</div>
+    <div class="lum-sub" id="lum-sub">You reached Level 2</div>
+    <button class="lum-close" onclick="ZT.ui.closeLevelUp()">Awesome! <i class="fa-solid fa-rocket"></i></button>
+  </div>
+</div>
+<div class="offline-bar" id="offline-bar"><i class="fa-solid fa-triangle-exclamation"></i> Connection Lost — Offline Mode</div>
+
+<!-- Firebase (compat SDK — no build step needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
+
+<script>
+// ============================================================
+// ZERO TAP — Main Application
+// ============================================================
+const ZT = {};
+
+// ============================================================
+// FIREBASE
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyB8leAjKEjUJAtF5TE43EO-HduxwpCSxIU",
+  authDomain: "infinity-earn-286dc.firebaseapp.com",
+  databaseURL: "https://infinity-earn-286dc-default-rtdb.firebaseio.com",
+  projectId: "infinity-earn-286dc",
+  storageBucket: "infinity-earn-286dc.firebasestorage.app",
+  messagingSenderId: "552917641589",
+  appId: "1:552917641589:web:a5a7b6c39ebc5959a38b3c",
+};
+
+ZT.fb = {
+  app: null, auth: null, db: null, uid: null, ready: false, saveTimer: null,
+
+  init() {
+    try {
+      ZT.fb.app = firebase.initializeApp(firebaseConfig);
+      ZT.fb.auth = firebase.auth();
+      ZT.fb.db = firebase.database();
+    } catch (e) {
+      console.warn('Firebase init failed, falling back to local storage only.', e);
+    }
+  },
+
+  // Sign in anonymously so every device gets a stable, persistent uid
+  // without requiring the user to type anything. Existing local accounts
+  // that later add an email/password are automatically upgraded in-place.
+  signIn() {
+    return new Promise((resolve) => {
+      if (!ZT.fb.auth) { resolve(null); return; }
+      ZT.fb.auth.onAuthStateChanged((user) => {
+        if (user) {
+          ZT.fb.uid = user.uid;
+          ZT.fb.ready = true;
+          resolve(user);
+        }
+      });
+      if (!ZT.fb.auth.currentUser) {
+        ZT.fb.auth.signInAnonymously().catch((e) => {
+          console.warn('Anonymous sign-in failed', e);
+          resolve(null);
+        });
+      }
+    });
+  },
+
+  // Link the anonymous session to a permanent email/password account so
+  // progress survives a reinstall or a device change.
+  linkAccount(email, password) {
+    if (!ZT.fb.auth || !ZT.fb.auth.currentUser) return Promise.reject('Not signed in');
+    const cred = firebase.auth.EmailAuthProvider.credential(email, password);
+    return ZT.fb.auth.currentUser.linkWithCredential(cred);
+  },
+  signInWithEmail(email, password) {
+    if (!ZT.fb.auth) return Promise.reject('Firebase unavailable');
+    return ZT.fb.auth.signInWithEmailAndPassword(email, password);
+  },
+
+  path(p) {
+    return ZT.fb.db.ref(`users/${ZT.fb.uid}/${p}`);
+  },
+
+  // Debounced remote save — mirrors ZT.save's local snapshot to Realtime DB
+  // plus a small public-facing summary under /leaderboard for real ranking.
+  saveRemote(snapshot) {
+    if (!ZT.fb.ready || !ZT.fb.db) return;
+    clearTimeout(ZT.fb.saveTimer);
+    ZT.fb.saveTimer = setTimeout(() => {
+      ZT.fb.path('state').set(snapshot).catch(() => {});
+      ZT.fb.db.ref(`leaderboard/${ZT.fb.uid}`).set({
+        n: snapshot.user.name, s: Math.floor(snapshot.balance), l: snapshot.level,
+        t: firebase.database.ServerValue.TIMESTAMP
+      }).catch(() => {});
+    }, 1500);
+  },
+
+  async loadRemote() {
+    if (!ZT.fb.ready || !ZT.fb.db) return null;
+    try {
+      const snap = await ZT.fb.path('state').once('value');
+      return snap.exists() ? snap.val() : null;
+    } catch (e) { return null; }
+  },
+
+  // Referral: credit the referrer once, the first time a new user opens
+  // the app through their link (?ref=<uid> or Telegram start param).
+  // Referral tiers — the more real friends someone has brought in, the
+  // bigger the bonus for each new one (rewards genuine top referrers
+  // instead of a single flat rate).
+  referralTiers: [ { min: 0, bonus: 200 }, { min: 5, bonus: 300 }, { min: 10, bonus: 500 }, { min: 25, bonus: 800 } ],
+
+  async handleReferral(refCode) {
+    if (!refCode || refCode === ZT.fb.uid || !ZT.fb.db) return;
+    const meRef = ZT.fb.db.ref(`users/${ZT.fb.uid}/referredBy`);
+    const already = await meRef.once('value');
+    if (already.exists()) return; // already credited once
+    await meRef.set(refCode);
+
+    const existingSnap = await ZT.fb.db.ref(`users/${refCode}/referrals`).once('value');
+    const existingCount = existingSnap.numChildren();
+    const tier = [...ZT.fb.referralTiers].reverse().find(t => existingCount >= t.min) || ZT.fb.referralTiers[0];
+    const bonus = tier.bonus;
+
+    await ZT.fb.db.ref(`users/${refCode}/referrals/${ZT.fb.uid}`).set({
+      n: ZT.state.user.name, joined: firebase.database.ServerValue.TIMESTAMP, earned: bonus
+    });
+    await ZT.fb.db.ref(`users/${refCode}/refEarned`).transaction((v) => (v || 0) + bonus);
+    // Credit the live balance too, if the referrer's account exists.
+    await ZT.fb.db.ref(`users/${refCode}/state/balance`).transaction((v) => (v || 0) + bonus);
+    await ZT.fb.db.ref(`users/${refCode}/state/lifetime`).transaction((v) => (v || 0) + bonus);
+  },
+
+  async fetchLeaderboard() {
+    if (!ZT.fb.db) return [];
+    try {
+      const snap = await ZT.fb.db.ref('leaderboard').orderByChild('s').limitToLast(50).once('value');
+      const out = [];
+      snap.forEach((child) => {
+        const v = child.val();
+        out.push({ n: v.n, s: v.s, l: v.l, uid: child.key });
+      });
+      return out.reverse();
+    } catch (e) { return []; }
+  },
+
+  async fetchReferrals() {
+    if (!ZT.fb.db || !ZT.fb.uid) return [];
+    try {
+      const snap = await ZT.fb.db.ref(`users/${ZT.fb.uid}/referrals`).once('value');
+      const out = [];
+      snap.forEach((child) => out.push(child.val()));
+      return out.reverse();
+    } catch (e) { return []; }
+  }
+};
+
+// ============================================================
+// STATE
+// ============================================================
+ZT.state = {
+  user: {
+    id: null, name: 'ZeroUser', username: 'zerotapper',
+    avatar: 'Z', joinDate: Date.now()
+  },
+  balance: 0,
+  lifetime: 0,
+  tapCount: 0,
+  tapPower: 1,
+  energy: 1000, maxEnergy: 1000, energyRegen: 1,
+  level: 1, xp: 0,
+  autoGen: 0, // per hour
+  boostActive: null, boostUntil: 0,
+  referrals: [],
+  refEarned: 0,
+  settings: { sound: true, haptic: true, animations: true, reducedFx: false, theme: 'light' },
+  upgrades: {},
+  missions: {},
+  dailyStreak: 0,
+  lastDaily: 0,
+  lastSave: 0,
+  boostCooldowns: {},
+  currentTab: 'home',
+  missionTab: 'daily',
+  lbFilter: 'today',
+  isOnline: true,
+  pendingTaps: 0,
+  syncTimer: null
+};
+
+// ============================================================
+// CONFIG
+// ============================================================
+ZT.cfg = {
+  levelXP: [0,100,300,700,1500,3000,6000,12000,25000,50000,100000],
+  levelNames: ['Novice','Apprentice','Tapper','Runner','Sparker','Igniter','Reactor','Conductor','Synapse','ZERO Master','ZERO Legend'],
+  upgradeDefs: [
+    { id:'tapPower',   icon:'<i class="fa-solid fa-hand-fist"></i>', name:'Tap Power',       desc:'ZERO per tap',     levels:[1,2,3,5,8,13,21,34,55,89], costs:[0,200,500,1200,3000,7500,20000,50000,120000,300000] },
+    { id:'energyCap',  icon:'<i class="fa-solid fa-battery-full"></i>', name:'Energy Capacity', desc:'Max energy',        levels:[1000,1200,1500,2000,2500,3500,5000,7500,10000,15000], costs:[0,150,400,1000,2500,6000,15000,40000,100000,250000] },
+    { id:'energyRegen',icon:'<i class="fa-solid fa-bolt"></i>', name:'Energy Recovery', desc:'Energy/sec',        levels:[1,1,2,2,3,4,5,7,10,15], costs:[0,180,450,1100,2800,7000,18000,45000,110000,280000] },
+    { id:'critChance', icon:'<i class="fa-solid fa-explosion"></i>', name:'Critical Chance', desc:'Bonus tap chance',  levels:[0,5,8,12,18,25,35,50,65,80], costs:[0,300,750,1800,4500,11000,28000,70000,175000,450000] },
+    { id:'autoGen',    icon:'<i class="fa-solid fa-robot"></i>', name:'Auto Generator',  desc:'ZERO/hour',        levels:[0,10,25,60,150,400,1000,2500,6000,15000], costs:[0,500,1200,3000,7500,18000,45000,110000,275000,700000] }
+  ],
+  boostDefs: [
+    { id:'turboTap',    icon:'<i class="fa-solid fa-bolt"></i>', name:'Turbo Tap',     desc:'10× tap power for 30 seconds', duration:30, cooldown:3600 },
+    { id:'fullEnergy',  icon:'<i class="fa-solid fa-battery-full"></i>', name:'Full Energy',   desc:'Instantly restores all energy', duration:0,  cooldown:3600 },
+    { id:'doubleZero',  icon:'<i class="fa-solid fa-gem"></i>', name:'Double ZERO',   desc:'2× rewards for 60 seconds',     duration:60, cooldown:7200 },
+    { id:'criticalTap', icon:'<i class="fa-solid fa-explosion"></i>', name:'Critical Wave', desc:'100% critical hits for 20s',    duration:20, cooldown:5400 }
+  ],
+  missionDefs: {
+    daily: [
+      { id:'open_app',  icon:'<i class="fa-solid fa-mobile-screen"></i>', title:'Open ZERO TAP',       reward:50,   target:1,    type:'session' },
+      { id:'tap_100',   icon:'<i class="fa-solid fa-hand-pointer"></i>', title:'Tap 100 Times',       reward:100,  target:100,  type:'taps' },
+      { id:'tap_500',   icon:'<i class="fa-solid fa-hand-fist"></i>', title:'Tap 500 Times',       reward:300,  target:500,  type:'taps' },
+      { id:'earn_1k',   icon:'<i class="fa-solid fa-sack-dollar"></i>', title:'Earn 1,000 ZERO',    reward:200,  target:1000, type:'earn' }
+    ],
+    social: [
+      { id:'join_channel',  icon:'<i class="fa-solid fa-bullhorn"></i>', title:'Join ZERO TAP Channel', reward:500,  target:1, type:'social', url:'https://t.me/ZeroTapOfficial' },
+      { id:'invite_friend', icon:'<i class="fa-solid fa-users"></i>', title:'Invite a Friend',        reward:1000, target:1, type:'referral' },
+      { id:'share_game',    icon:'<i class="fa-solid fa-upload"></i>', title:'Share ZERO TAP',          reward:250,  target:1, type:'share' }
+    ],
+    special: [
+      { id:'level_3',  icon:'<i class="fa-solid fa-star"></i>', title:'Reach Level 3',     reward:500,  target:3,    type:'level' },
+      { id:'level_5',  icon:'<i class="fa-solid fa-star"></i>', title:'Reach Level 5',     reward:2000, target:5,    type:'level' },
+      { id:'tap_1k',   icon:'<i class="fa-solid fa-trophy"></i>', title:'Lifetime 1K Taps',  reward:1000, target:1000, type:'lifetime_taps' },
+      { id:'tap_10k',  icon:'<i class="fa-solid fa-gem"></i>', title:'Lifetime 10K Taps', reward:5000, target:10000,type:'lifetime_taps' }
+    ],
+    partner: [
+      { id:'partner_1', icon:'<i class="fa-solid fa-handshake"></i>', title:'Explore ZERO Ecosystem', reward:750, target:1, type:'partner', url:'https://t.me/ZeroTapBot' },
+      { id:'partner_2', icon:'<i class="fa-solid fa-globe"></i>', title:'Visit ZERO Website',      reward:500, target:1, type:'partner', url:'https://zerotap.io' }
+    ]
+  },
+  dailyRewards: [100,250,500,1000,2000,5000,15000]
+};
+
+// ============================================================
+// PERSISTENCE
+// ============================================================
+ZT.save = function() {
+  try {
+    const s = ZT.state;
+    const snapshot = {
+      balance: s.balance, lifetime: s.lifetime, tapCount: s.tapCount,
+      tapPower: s.tapPower, energy: s.energy, maxEnergy: s.maxEnergy,
+      energyRegen: s.energyRegen, level: s.level, xp: s.xp,
+      autoGen: s.autoGen, settings: s.settings, upgrades: s.upgrades,
+      missions: s.missions, dailyStreak: s.dailyStreak, lastDaily: s.lastDaily,
+      refEarned: s.refEarned, boostCooldowns: s.boostCooldowns,
+      user: s.user, lastSave: Date.now()
+    };
+    localStorage.setItem('zt_v2', JSON.stringify(snapshot));
+    ZT.fb.saveRemote(snapshot);
+  } catch(e) {}
+};
+ZT.load = function() {
+  try {
+    const d = JSON.parse(localStorage.getItem('zt_v2') || 'null');
+    if (!d) return false;
+    const s = ZT.state;
+    Object.assign(s, d);
+    // Apply offline auto-gen earnings
+    const elapsed = (Date.now() - (d.lastSave || Date.now())) / 3600000;
+    if (s.autoGen > 0 && elapsed > 0) {
+      const offline = Math.floor(s.autoGen * Math.min(elapsed, 8)); // max 8hr offline
+      if (offline > 0) {
+        s.balance += offline; s.lifetime += offline;
+        ZT.ui.showToast(`<i class="fa-solid fa-clock"></i> Offline earnings: +${ZT.fmt(offline)} ZERO`, 'success');
+      }
+    }
+    return true;
+  } catch(e) { return false; }
+};
+
+// ============================================================
+// FORMATTING
+// ============================================================
+ZT.fmt = function(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1).replace(/\.0$/,'') + 'M';
+  if (n >= 1000) return (n/1000).toFixed(1).replace(/\.0$/,'') + 'K';
+  return Math.floor(n).toLocaleString();
+};
+
+// ============================================================
+// TELEGRAM INIT
+// ============================================================
+ZT.tg = {
+  init() {
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor?.('#020817');
+      tg.setBackgroundColor?.('#020817');
+      const u = tg.initDataUnsafe?.user;
+      if (u) {
+        ZT.state.user.id = u.id;
+        ZT.state.user.name = u.first_name || 'ZeroUser';
+        ZT.state.user.username = u.username || 'zerotapper';
+        const init = (u.first_name||'Z').charAt(0).toUpperCase();
+        ZT.state.user.avatar = init;
+      }
+    } else {
+      // Demo mode defaults
+      ZT.state.user.id = 'DEMO_' + Math.floor(Math.random()*99999);
+    }
+  }
+};
+
+// ============================================================
+// SPLASH + BOOT
+// ============================================================
+ZT.boot = function() {
+  ZT.tg.init();
+  ZT.fb.init();
+  ZT.fb.signIn(); // fires in the background; boot UI doesn't wait on it
+  const fill = document.getElementById('splash-fill');
+  const status = document.getElementById('splash-status');
+  const msgs = [
+    'Initializing ZERO Network...',
+    'Calibrating Core Systems...',
+    'Syncing Energy Matrix...',
+    'Loading ZERO Protocol...',
+    'Ready!'
+  ];
+  let p = 0;
+  const iv = setInterval(() => {
+    p += 22;
+    fill.style.width = Math.min(p, 100) + '%';
+    const mi = Math.min(Math.floor(p/25), msgs.length-1);
+    status.textContent = msgs[mi];
+    if (p >= 100) {
+      clearInterval(iv);
+      setTimeout(() => ZT.boot.complete(), 400);
+    }
+  }, 250);
+};
+ZT.boot.complete = async function() {
+  document.getElementById('splash').style.transition = 'opacity 0.5s ease';
+  document.getElementById('splash').style.opacity = '0';
+  setTimeout(async () => {
+    document.getElementById('splash').style.display = 'none';
+
+    // Give anonymous sign-in a moment to resolve so remote sync/referrals work.
+    await Promise.race([ZT.fb.signIn(), new Promise(r => setTimeout(r, 2500))]);
+
+    // Referral capture: ?ref=<uid> in the URL, or Telegram's start_param.
+    const urlRef = new URLSearchParams(location.search).get('ref');
+    const tgRef = window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+    const refCode = (tgRef && tgRef.startsWith('ref_')) ? tgRef.slice(4) : (urlRef || tgRef);
+    if (refCode) ZT.fb.handleReferral(refCode);
+
+    const existed = ZT.load();
+    if (!existed) {
+      const remote = await ZT.fb.loadRemote();
+      if (remote) Object.assign(ZT.state, remote);
+      ZT.showOnboarding();
+    } else {
+      ZT.launch();
+    }
+  }, 500);
+};
+
+ZT.showOnboarding = function() {
+  document.getElementById('onboarding').style.display = 'flex';
+};
+ZT.launch = function() {
+  document.getElementById('onboarding').style.display = 'none';
+  document.getElementById('app').classList.add('ready');
+  ZT.init();
+};
+
+// Onboarding logic
+ZT.ob = { step: 0,
+  next() {
+    ZT.ob.step++;
+    if (ZT.ob.step >= 5) { ZT.ob.skip(); return; }
+    document.querySelectorAll('.ob-step').forEach((el,i) => {
+      el.classList.toggle('active', i === ZT.ob.step);
+    });
+    document.querySelectorAll('.ob-dot').forEach((el,i) => {
+      el.classList.toggle('active', i === ZT.ob.step);
+    });
+    if (ZT.ob.step === 4) {
+      document.querySelector('.ob-next').textContent = "Let's Go!";
+    }
+  },
+  skip() {
+    ZT.launch();
+  }
+};
+
+// ============================================================
+// CORE INIT
+// ============================================================
+ZT.init = function() {
+  if (ZT.state.settings.theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', '#020817');
+  }
+  ZT.ui.updateUser();
+  ZT.ui.updateBalance();
+  ZT.ui.updateEnergy();
+  ZT.core.buildParticles();
+  ZT.core.bindTap();
+  ZT.energy.startRegen();
+  ZT.autogen.start();
+  ZT.nav.init();
+  ZT.boost.render();
+  ZT.missions.render();
+  ZT.ranking.render();
+  ZT.friends.render();
+  ZT.profile.render();
+  ZT.settings.render();
+  ZT.wallet.render();
+  ZT.daily.render();
+  ZT.upgrades.renderBoostPage();
+
+  // Save periodically
+  setInterval(ZT.save, 10000);
+  ZT.save();
+
+  // Check online status
+  window.addEventListener('online',  () => { ZT.state.isOnline = true; document.getElementById('offline-bar').classList.remove('show'); ZT.save(); });
+  window.addEventListener('offline', () => { ZT.state.isOnline = false; document.getElementById('offline-bar').classList.add('show'); });
+
+  // Mission: open app
+  ZT.missions.progress('open_app', 1);
+};
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+ZT.ui = {
+  updateUser() {
+    const s = ZT.state;
+    const init = (s.user.name||'Z').charAt(0).toUpperCase();
+    document.getElementById('user-avatar').textContent = init;
+    document.getElementById('user-name').textContent = s.user.name;
+    document.getElementById('user-level-badge').textContent = 'LVL ' + s.level;
+  },
+  updateBalance() {
+    const s = ZT.state;
+    document.getElementById('balance-display').textContent = ZT.fmt(s.balance) + ' ZERO';
+    document.getElementById('lifetime-display').textContent = ZT.fmt(s.lifetime) + ' ZERO';
+    document.getElementById('wallet-amount').textContent = ZT.fmt(s.balance) + ' ZERO';
+    document.getElementById('total-taps-display').textContent = ZT.fmt(s.tapCount);
+    document.getElementById('tap-power-display').textContent = '+' + s.tapPower;
+    document.getElementById('autogen-display').textContent = s.autoGen > 0 ? ZT.fmt(s.autoGen)+'/hr' : '—';
+    ZT.ui.checkLevel();
+  },
+  updateEnergy() {
+    const s = ZT.state;
+    const pct = Math.max(0, Math.min(100, (s.energy / s.maxEnergy) * 100));
+    document.getElementById('energy-fill').style.width = pct + '%';
+    document.getElementById('energy-display').textContent = Math.floor(s.energy) + ' / ' + s.maxEnergy;
+    document.getElementById('energy-regen').textContent = ' · +' + s.energyRegen + '/s';
+  },
+  checkLevel() {
+    const s = ZT.state;
+    const required = ZT.cfg.levelXP[s.level] || Infinity;
+    if (s.xp >= required && s.level < ZT.cfg.levelXP.length) {
+      s.level++;
+      s.xp -= (ZT.cfg.levelXP[s.level-1] || 0);
+      document.getElementById('user-level-badge').textContent = 'LVL ' + s.level;
+      document.getElementById('lum-title').textContent = 'LEVEL UP!';
+      document.getElementById('lum-sub').textContent = `You reached Level ${s.level} — ${ZT.cfg.levelNames[s.level-1]||'Legend'}`;
+      document.getElementById('levelup-modal').classList.add('show');
+      ZT.missions.progress('level_3', s.level, 'level');
+      ZT.missions.progress('level_5', s.level, 'level');
+    }
+  },
+  closeLevelUp() {
+    document.getElementById('levelup-modal').classList.remove('show');
+    ZT.profile.render();
+    ZT.save();
+  },
+  showToast(msg, type='', dur=2500) {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = 'toast' + (type ? ' '+type : '');
+    t.textContent = msg;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), dur + 300);
+  },
+  floatNum(x, y, val, isBig) {
+    const el = document.createElement('div');
+    el.className = 'float-num' + (isBig ? ' big' : '');
+    el.textContent = '+' + ZT.fmt(val) + ' ZERO';
+    el.style.left = (x - 50) + 'px';
+    el.style.top = (y - 20) + 'px';
+    document.getElementById('reward-layer').appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  },
+  ripple(x, y) {
+    const el = document.createElement('div');
+    el.className = 'tap-ripple';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    document.getElementById('core-wrap').appendChild(el);
+    setTimeout(() => el.remove(), 600);
+  }
+};
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+ZT.nav = {
+  init() {
+    // Profile access via long press or header
+    document.getElementById('user-avatar').addEventListener('click', () => ZT.nav.go('profile'));
+  },
+  go(page) {
+    // Hide all pages
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    // Show target
+    const el = document.getElementById('page-' + page);
+    if (el) el.classList.add('active');
+    // Highlight nav
+    const ni = document.querySelector(`.nav-item[data-page="${page}"]`);
+    if (ni) ni.classList.add('active');
+    ZT.state.currentTab = page;
+    // Re-renders
+    if (page === 'boost') { ZT.boost.render(); ZT.daily.render(); ZT.upgrades.renderBoostPage(); }
+    if (page === 'missions') ZT.missions.render();
+    if (page === 'ranking') ZT.ranking.render();
+    if (page === 'friends') ZT.friends.render();
+    if (page === 'profile') ZT.profile.render();
+    if (page === 'wallet') ZT.wallet.render();
+  }
+};
+
+// ============================================================
+// ZERO CORE — TAP SYSTEM
+// ============================================================
+ZT.core = {
+  buildParticles() {
+    const cont = document.getElementById('core-particles');
+    cont.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = (i / 8) * 360;
+      const r = 88 + (i%3)*4;
+      p.style.cssText = `
+        top: ${50 + Math.sin(angle*Math.PI/180)*r/2}%;
+        left: ${50 + Math.cos(angle*Math.PI/180)*r/2}%;
+        transform: translate(-50%,-50%);
+        opacity: ${0.4 + (i%4)*0.15};
+        width: ${3+i%3}px; height: ${3+i%3}px;
+      `;
+      cont.appendChild(p);
+    }
+  },
+  bindTap() {
+    const wrap = document.getElementById('core-wrap');
+    const body = document.getElementById('core-body');
+    let lastTap = 0;
+    let tapQueue = [];
+
+    const doTap = (e) => {
+      e.preventDefault();
+      const s = ZT.state;
+      const now = Date.now();
+
+      // Energy check
+      const tapCost = 1;
+      if (s.energy < tapCost) {
+        ZT.ui.showToast('<i class="fa-solid fa-bolt"></i> Out of energy! Wait for regen.', 'error');
+        body.classList.add('tapped');
+        setTimeout(() => body.classList.remove('tapped'), 150);
+        return;
+      }
+
+      // Rate limiting (max 20 taps/sec)
+      tapQueue.push(now);
+      tapQueue = tapQueue.filter(t => now - t < 1000);
+      if (tapQueue.length > 20) return;
+
+      // Calculate reward
+      let reward = s.tapPower;
+      const boostActive = s.boostActive && now < s.boostUntil;
+
+      // Critical hit
+      const critLvl = ZT.upgrades.getLevel('critChance');
+      const critPct = ZT.cfg.upgradeDefs[3].levels[critLvl];
+      const isCrit = Math.random() * 100 < critPct;
+
+      if (boostActive === 'turboTap') reward *= 10;
+      if (boostActive === 'doubleZero') reward *= 2;
+      if (boostActive === 'criticalTap' || isCrit) {
+        reward = Math.floor(reward * (3 + Math.random() * 4));
+      }
+
+      // Apply
+      s.energy = Math.max(0, s.energy - tapCost);
+      s.balance += reward;
+      s.lifetime += reward;
+      s.tapCount++;
+      s.xp += reward;
+      s.pendingTaps++;
+
+      // Animate
+      body.classList.add('tapped');
+      setTimeout(() => body.classList.remove('tapped'), 120);
+
+      // Get tap position
+      let cx, cy;
+      if (e.touches && e.touches[0]) {
+        cx = e.touches[0].clientX;
+        cy = e.touches[0].clientY;
+      } else {
+        const r = wrap.getBoundingClientRect();
+        cx = r.left + r.width/2;
+        cy = r.top + r.height/2;
+      }
+
+      ZT.ui.floatNum(cx, cy, reward, reward > s.tapPower * 3);
+
+      // Ripple relative to wrap
+      const wr = wrap.getBoundingClientRect();
+      ZT.ui.ripple(cx - wr.left, cy - wr.top);
+
+      // Haptic
+      if (s.settings.haptic && window.Telegram?.WebApp?.HapticFeedback) {
+        window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+      }
+
+      // Update UI
+      ZT.ui.updateBalance();
+      ZT.ui.updateEnergy();
+
+      // Mission tracking
+      ZT.missions.progress('tap_100', 1, 'taps');
+      ZT.missions.progress('tap_500', 1, 'taps');
+      ZT.missions.progress('tap_1k', 1, 'lifetime_taps');
+      ZT.missions.progress('tap_10k', 1, 'lifetime_taps');
+      ZT.missions.progress('earn_1k', reward, 'earn');
+
+      // Batch sync
+      if (s.pendingTaps >= 50 || now - lastTap > 2000) {
+        ZT.sync.batch();
+        lastTap = now;
+      }
+    };
+
+    wrap.addEventListener('touchstart', doTap, { passive: false });
+    wrap.addEventListener('click', doTap);
+  }
+};
+
+// ============================================================
+// ENERGY SYSTEM
+// ============================================================
+ZT.energy = {
+  startRegen() {
+    setInterval(() => {
+      const s = ZT.state;
+      if (s.energy < s.maxEnergy) {
+        s.energy = Math.min(s.maxEnergy, s.energy + s.energyRegen);
+        ZT.ui.updateEnergy();
+      }
+    }, 1000);
+  }
+};
+
+// ============================================================
+// AUTO GENERATOR
+// ============================================================
+ZT.autogen = {
+  start() {
+    setInterval(() => {
+      const s = ZT.state;
+      if (s.autoGen > 0) {
+        const perSec = s.autoGen / 3600;
+        s.balance += perSec;
+        s.lifetime += perSec;
+        s.xp += perSec * 0.1;
+        ZT.ui.updateBalance();
+      }
+    }, 1000);
+  }
+};
+
+// ============================================================
+// BATCH SYNC (demo simulated)
+// ============================================================
+ZT.sync = {
+  batch() {
+    const s = ZT.state;
+    if (s.pendingTaps === 0) return;
+    // In production: POST /tap/batch with { taps, timestamp, energy, sig }
+    // Here we trust locally and reset pending
+    s.pendingTaps = 0;
+    ZT.save();
+  }
+};
+
+// ============================================================
+// UPGRADES
+// ============================================================
+ZT.upgrades = {
+  getLevel(id) {
+    return ZT.state.upgrades[id] || 0;
+  },
+  getMaxLevel(id) {
+    const def = ZT.cfg.upgradeDefs.find(u => u.id === id);
+    return def ? def.levels.length - 1 : 0;
+  },
+  getCost(id) {
+    const def = ZT.cfg.upgradeDefs.find(u => u.id === id);
+    if (!def) return Infinity;
+    const lv = ZT.upgrades.getLevel(id);
+    return def.costs[lv + 1] || Infinity;
+  },
+  getEffect(id, lvOffset=0) {
+    const def = ZT.cfg.upgradeDefs.find(u => u.id === id);
+    if (!def) return 0;
+    const lv = ZT.upgrades.getLevel(id) + lvOffset;
+    return def.levels[Math.min(lv, def.levels.length-1)];
+  },
+  buy(id) {
+    const s = ZT.state;
+    const lv = ZT.upgrades.getLevel(id);
+    const maxLv = ZT.upgrades.getMaxLevel(id);
+    if (lv >= maxLv) { ZT.ui.showToast('Max level reached!', ''); return; }
+    const cost = ZT.upgrades.getCost(id);
+    if (s.balance < cost) {
+      ZT.ui.showToast('Not enough ZERO!', 'error');
+      return;
+    }
+    s.balance -= cost;
+    s.upgrades[id] = lv + 1;
+    // Apply effects
+    s.tapPower = ZT.upgrades.getEffect('tapPower');
+    s.maxEnergy = ZT.upgrades.getEffect('energyCap');
+    s.energy = Math.min(s.energy, s.maxEnergy);
+    s.energyRegen = ZT.upgrades.getEffect('energyRegen');
+    s.autoGen = ZT.upgrades.getEffect('autoGen');
+    ZT.ui.showToast(`<i class="fa-solid fa-circle-check"></i> ${ZT.cfg.upgradeDefs.find(u=>u.id===id).name} upgraded!`, 'success');
+    ZT.ui.updateBalance();
+    ZT.ui.updateEnergy();
+    ZT.upgrades.renderBoostPage();
+    ZT.save();
+  },
+  renderBoostPage() {
+    const cont = document.getElementById('boost-upgrades-grid');
+    if (!cont) return;
+    const s = ZT.state;
+    cont.innerHTML = ZT.cfg.upgradeDefs.map(def => {
+      const lv = ZT.upgrades.getLevel(def.id);
+      const maxLv = ZT.upgrades.getMaxLevel(def.id);
+      const cost = ZT.upgrades.getCost(def.id);
+      const cur = def.levels[lv];
+      const nxt = def.levels[lv+1];
+      const canBuy = s.balance >= cost && lv < maxLv;
+      return `<div class="upgrade-card">
+        <div class="upg-icon">${def.icon}</div>
+        <div class="upg-body">
+          <div class="upg-name">${def.name}</div>
+          <div class="upg-effect">${def.desc}: <strong style="color:var(--white)">${ZT.fmt(cur)}</strong></div>
+          ${nxt !== undefined ? `<div class="upg-next">Next: ${ZT.fmt(nxt)}</div>` : ''}
+          <div class="upg-level">LV ${lv} / ${maxLv}</div>
+        </div>
+        <div class="upg-right">
+          <div class="upg-cost">${lv >= maxLv ? 'MAX' : ZT.fmt(cost) + ' Z'}</div>
+          <button class="upg-btn" ${!canBuy?'disabled':''} onclick="ZT.upgrades.buy('${def.id}')">
+            ${lv >= maxLv ? 'MAX' : 'Upgrade'}
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+};
+
+// ============================================================
+// BOOSTS
+// ============================================================
+ZT.boost = {
+  render() {
+    const cont = document.getElementById('boost-grid');
+    if (!cont) return;
+    const now = Date.now();
+    const s = ZT.state;
+    cont.innerHTML = ZT.cfg.boostDefs.map(b => {
+      const cd = s.boostCooldowns[b.id] || 0;
+      const onCd = now < cd;
+      const isActive = s.boostActive === b.id && now < s.boostUntil;
+      const remainCd = onCd ? Math.ceil((cd - now) / 1000) : 0;
+      const remainActive = isActive ? Math.ceil((s.boostUntil - now)) : 0;
+      return `<div class="boost-card ${isActive?'active-boost':''} ${onCd&&!isActive?'cooldown':''}">
+        <div class="boost-icon">${b.icon}</div>
+        <div class="boost-name">${b.name}</div>
+        <div class="boost-desc">${b.desc}</div>
+        ${isActive ? `<div class="boost-timer"><i class="fa-solid fa-bolt"></i> Active — ${remainActive}s</div>` : ''}
+        ${onCd && !isActive ? `<div class="boost-timer"><i class="fa-solid fa-stopwatch"></i> ${ZT.fmtTime(remainCd)}</div>` : ''}
+        <button class="boost-btn" ${(onCd||isActive)?'disabled':''} onclick="ZT.boost.activate('${b.id}')">
+          ${isActive ? 'ACTIVE' : onCd ? 'Cooldown' : 'Activate'}
+        </button>
+      </div>`;
+    }).join('');
+    // Update every second if boosts active
+    clearTimeout(ZT.boost._timer);
+    ZT.boost._timer = setTimeout(() => ZT.boost.render(), 1000);
+  },
+  activate(id) {
+    const def = ZT.cfg.boostDefs.find(b => b.id === id);
+    if (!def) return;
+    const s = ZT.state;
+    const now = Date.now();
+    if (s.boostCooldowns[id] > now) { ZT.ui.showToast('Boost on cooldown!', 'error'); return; }
+    s.boostActive = id;
+    s.boostUntil = now + def.duration * 1000;
+    s.boostCooldowns[id] = now + def.cooldown * 1000;
+    // Full energy is instant
+    if (id === 'fullEnergy') { s.energy = s.maxEnergy; s.boostActive = null; ZT.ui.updateEnergy(); }
+    ZT.ui.showToast(`<i class="fa-solid fa-bolt"></i> ${def.name} activated!`, 'success');
+    ZT.boost.render();
+    ZT.save();
+  }
+};
+ZT.fmtTime = function(secs) {
+  if (secs < 60) return secs + 's';
+  if (secs < 3600) return Math.floor(secs/60) + 'm ' + (secs%60) + 's';
+  return Math.floor(secs/3600) + 'h ' + Math.floor((secs%3600)/60) + 'm';
+};
+
+// ============================================================
+// DAILY REWARDS
+// ============================================================
+ZT.daily = {
+  render() {
+    const cont = document.getElementById('day-grid');
+    const btnWrap = document.getElementById('daily-btn-wrap');
+    if (!cont) return;
+    const s = ZT.state;
+    const today = Math.floor(Date.now() / 86400000);
+    const lastDay = Math.floor((s.lastDaily || 0) / 86400000);
+    const canClaim = today > lastDay;
+    const streak = s.dailyStreak || 0;
+
+    cont.innerHTML = ZT.cfg.dailyRewards.map((r, i) => {
+      const dayNum = i + 1;
+      let cls = 'day-card';
+      if (i < streak) cls += ' claimed';
+      else if (i === streak && canClaim) cls += ' today';
+      else cls += ' future';
+      const icons = ['<i class="fa-solid fa-gem"></i>','<i class="fa-solid fa-bolt"></i>','<i class="fa-solid fa-fire"></i>','<i class="fa-solid fa-sack-dollar"></i>','<i class="fa-solid fa-rocket"></i>','<i class="fa-solid fa-star"></i>','<i class="fa-solid fa-crown"></i>'];
+      return `<div class="${cls}">
+        <div class="d-day">Day ${dayNum}</div>
+        <div class="d-icon">${icons[i]}</div>
+        <div class="d-val">${ZT.fmt(r)}</div>
+      </div>`;
+    }).join('');
+
+    btnWrap.innerHTML = canClaim
+      ? `<button onclick="ZT.daily.claim()" style="width:100%;padding:13px;background:linear-gradient(135deg,var(--cyan-dim),var(--violet-dim));border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:800;cursor:pointer">
+           <i class="fa-solid fa-gift"></i> Claim Day ${streak+1} Reward — ${ZT.fmt(ZT.cfg.dailyRewards[streak]||ZT.cfg.dailyRewards[6])} ZERO
+         </button>`
+      : `<div style="padding:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;text-align:center;font-size:13px;color:var(--muted)">
+           <i class="fa-solid fa-circle-check"></i> Claimed today — Come back tomorrow!
+         </div>`;
+  },
+  claim() {
+    const s = ZT.state;
+    const today = Math.floor(Date.now() / 86400000);
+    const lastDay = Math.floor((s.lastDaily || 0) / 86400000);
+    if (today <= lastDay) { ZT.ui.showToast('Already claimed today!', ''); return; }
+    const streak = s.dailyStreak || 0;
+    const reward = ZT.cfg.dailyRewards[streak] || ZT.cfg.dailyRewards[6];
+    s.balance += reward;
+    s.lifetime += reward;
+    s.xp += reward * 0.1;
+    s.dailyStreak = (today === lastDay + 1) ? streak + 1 : 1;
+    if (s.dailyStreak >= 7) s.dailyStreak = 0;
+    s.lastDaily = Date.now();
+    ZT.ui.showToast(`<i class="fa-solid fa-gift"></i> Day ${streak+1} reward: +${ZT.fmt(reward)} ZERO`, 'success');
+    ZT.ui.updateBalance();
+    ZT.daily.render();
+    ZT.save();
+  }
+};
+
+// ============================================================
+// MISSIONS
+// ============================================================
+ZT.missions = {
+  missionProgress: {},
+  setTab(tab, el) {
+    ZT.state.missionTab = tab;
+    document.querySelectorAll('#page-missions .tab-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    ZT.missions.render();
+  },
+  progress(id, amount, type) {
+    const s = ZT.state;
+    const mp = ZT.missions.missionProgress;
+    if (!mp[id]) mp[id] = 0;
+    // Absolute for level/lifetime, additive for others
+    if (type === 'level') mp[id] = amount;
+    else mp[id] += amount;
+    // Don't re-render every tap for performance
+  },
+  getMissionProgress(m) {
+    const mp = ZT.missions.missionProgress;
+    const s = ZT.state;
+    switch(m.type) {
+      case 'taps': return { cur: mp[m.id] || 0, target: m.target };
+      case 'earn': return { cur: mp[m.id] || 0, target: m.target };
+      case 'lifetime_taps': return { cur: s.tapCount, target: m.target };
+      case 'level': return { cur: s.level, target: m.target };
+      case 'session': return { cur: mp[m.id] || 0, target: m.target };
+      case 'referral': return { cur: s.referrals.length, target: m.target };
+      default: return { cur: mp[m.id] || 0, target: m.target };
+    }
+  },
+  canClaim(m) {
+    const p = ZT.missions.getMissionProgress(m);
+    return p.cur >= p.target;
+  },
+  isClaimed(m) {
+    return ZT.state.missions[m.id] === 'claimed';
+  },
+  claim(id) {
+    const all = Object.values(ZT.cfg.missionDefs).flat();
+    const m = all.find(x => x.id === id);
+    if (!m) return;
+    if (ZT.missions.isClaimed(m)) { ZT.ui.showToast('Already claimed!', ''); return; }
+    if (!ZT.missions.canClaim(m)) { ZT.ui.showToast('Mission not complete yet!', 'error'); return; }
+    ZT.state.balance += m.reward;
+    ZT.state.lifetime += m.reward;
+    ZT.state.missions[id] = 'claimed';
+    ZT.ui.showToast(`<i class="fa-solid fa-circle-check"></i> Mission complete! +${ZT.fmt(m.reward)} ZERO`, 'success');
+    ZT.ui.updateBalance();
+    ZT.missions.render();
+    ZT.save();
+  },
+  render() {
+    const cont = document.getElementById('mission-list');
+    if (!cont) return;
+    const tab = ZT.state.missionTab;
+    const defs = ZT.cfg.missionDefs[tab] || [];
+    cont.innerHTML = defs.map(m => {
+      const prog = ZT.missions.getMissionProgress(m);
+      const claimed = ZT.missions.isClaimed(m);
+      const canClaim = ZT.missions.canClaim(m);
+      const pct = Math.min(100, (prog.cur / prog.target) * 100);
+      let btnHtml;
+      if (claimed) btnHtml = `<button class="m-action done"><i class="fa-solid fa-check"></i> Done</button>`;
+      else if (canClaim) btnHtml = `<button class="m-action claim" onclick="ZT.missions.claim('${m.id}')">Claim</button>`;
+      else btnHtml = `<button class="m-action locked"><i class="fa-solid fa-lock"></i></button>`;
+      return `<div class="mission-card ${claimed?'completed':''}">
+        <div class="m-icon">${m.icon}</div>
+        <div class="m-body">
+          <div class="m-title">${m.title}</div>
+          <div class="m-reward">+${ZT.fmt(m.reward)} ZERO</div>
+          <div class="m-progress">
+            <div class="m-prog-bar"><div class="m-prog-fill" style="width:${pct}%"></div></div>
+            <div class="m-prog-text">${ZT.fmt(prog.cur)} / ${ZT.fmt(prog.target)}</div>
+          </div>
+        </div>
+        ${btnHtml}
+      </div>`;
+    }).join('') || `<div style="padding:30px;text-align:center;color:var(--muted)">No missions available</div>`;
+  }
+};
+
+// ============================================================
+// FRIENDS / REFERRALS
+// ============================================================
+ZT.friends = {
+  render() {
+    const s = ZT.state;
+    const uid = ZT.fb.uid || s.user.id || 'demo';
+    const link = ZT.fb.uid ? `${location.origin}${location.pathname}?ref=${uid}` : `https://t.me/ZeroTapBot?start=ref_${uid}`;
+    document.getElementById('ref-link').textContent = link;
+
+    const fl = document.getElementById('friend-list');
+    document.getElementById('ref-earned').textContent = ZT.fmt(s.refEarned || 0);
+
+    if (!ZT.fb.ready) {
+      document.getElementById('ref-total').textContent = '—';
+      document.getElementById('ref-active').textContent = '—';
+      if (fl) fl.innerHTML = `<div style="padding:24px;text-align:center;font-size:12px;color:var(--text-dim)">Connecting…</div>`;
+      return;
+    }
+
+    ZT.fb.fetchReferrals().then((friends) => {
+      s.referrals = friends;
+      document.getElementById('ref-total').textContent = friends.length;
+      document.getElementById('ref-active').textContent = friends.length;
+      if (!fl) return;
+      if (!friends.length) {
+        fl.innerHTML = `<div style="padding:24px;text-align:center;font-size:12px;color:var(--text-dim)">No referrals yet — share your link to start earning.</div>`;
+        return;
+      }
+      fl.innerHTML = friends.map((f, i) => `
+        <div class="friend-card">
+          <div class="fc-rank">${i+1}</div>
+          <div class="avatar" style="width:36px;height:36px;font-size:13px">${(f.n||'Z').charAt(0).toUpperCase()}</div>
+          <div class="fc-info">
+            <div class="fc-name">${f.n||'ZeroUser'}</div>
+            <div class="fc-joined">Joined ${f.joined ? new Date(f.joined).toLocaleDateString() : 'recently'}</div>
+          </div>
+          <div class="fc-earned">+${ZT.fmt(f.earned||0)} Z</div>
+        </div>
+      `).join('');
+    });
+  },
+  copyLink() {
+    const s = ZT.state;
+    const uid = ZT.fb.uid || s.user.id || 'demo';
+    const link = ZT.fb.uid ? `${location.origin}${location.pathname}?ref=${uid}` : `https://t.me/ZeroTapBot?start=ref_${uid}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(link).then(() => ZT.ui.showToast('<i class="fa-solid fa-link"></i> Link copied!', 'success'));
+    } else {
+      ZT.ui.showToast('<i class="fa-solid fa-link"></i> Link copied!', 'success');
+    }
+  },
+  invite() {
+    const s = ZT.state;
+    const uid = ZT.fb.uid || s.user.id || 'demo';
+    const link = ZT.fb.uid ? `${location.origin}${location.pathname}?ref=${uid}` : `https://t.me/ZeroTapBot?start=ref_${uid}`;
+    const text = `Join me on ZERO TAP!\n\n${link}`;
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.openTelegramLink?.(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Join me on ZERO TAP!')}`);
+    } else {
+      window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`, '_blank');
+    }
+  }
+};
+
+// ============================================================
+// LEADERBOARD / RANKING
+// ============================================================
+ZT.ranking = {
+  setFilter(f, el) {
+    ZT.state.lbFilter = f;
+    document.querySelectorAll('#page-ranking .tab-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    ZT.ranking.render();
+  },
+  async render() {
+    const s = ZT.state;
+    const podium = document.getElementById('podium');
+    const lb = document.getElementById('lb-list');
+    if (!ZT.fb.ready) {
+      if (podium) podium.innerHTML = '';
+      if (lb) lb.innerHTML = `<div style="padding:24px;text-align:center;font-size:12px;color:var(--text-dim)">Connecting…</div>`;
+      return;
+    }
+
+    const remote = await ZT.fb.fetchLeaderboard();
+    const data = remote.filter(u => u.uid !== ZT.fb.uid).map(u => ({ n: u.n, s: u.s, l: u.l }));
+
+    // Insert current user
+    const myEntry = { n: s.user.name, s: Math.floor(s.balance), l: s.level, isMe: true };
+    data.push(myEntry);
+    data.sort((a,b) => b.s - a.s);
+
+    if (data.length === 1) {
+      if (podium) podium.innerHTML = '';
+      if (lb) lb.innerHTML = `<div style="padding:24px;text-align:center;font-size:12px;color:var(--text-dim)">Be the first ZERO Tapper on the board — keep tapping!</div>`;
+      return;
+    }
+
+    // Podium (top 3)
+    const top3 = data.slice(0,3);
+    const podiumOrder = [top3[1], top3[0], top3[2]]; // 2nd, 1st, 3rd
+    const podiumRanks = [2, 1, 3];
+    podium.innerHTML = podiumOrder.filter(Boolean).map((u, oi) => {
+      const rank = podiumRanks[oi];
+      const heights = [48, 64, 36];
+      return `<div class="podium-item">
+        ${rank === 1 ? '<div class="podium-name" style="margin-bottom:2px"><i class="fa-solid fa-crown"></i></div>' : ''}
+        <div class="podium-avatar" style="${rank===1?'width:64px;height:64px;font-size:24px':''}">
+          ${u.n.charAt(0).toUpperCase()}
+          ${u.isMe ? '<div style="position:absolute;top:-2px;right:-2px;width:12px;height:12px;background:var(--cyan);border-radius:50%;border:2px solid var(--bg-void)"></div>' : ''}
+        </div>
+        <div class="podium-name">${u.n.length > 8 ? u.n.substr(0,7)+'…' : u.n}</div>
+        <div class="podium-score">${ZT.fmt(u.s)}</div>
+        <div class="podium-plinth" style="height:${heights[oi]}px">${rank}</div>
+      </div>`;
+    }).join('');
+
+    // List (4+)
+    const myRank = data.findIndex(u => u.isMe) + 1;
+    lb.innerHTML = data.slice(3).map((u, i) => {
+      const rank = i + 4;
+      return `<div class="lb-row ${u.isMe?'me':''}">
+        <div class="lb-rank">${rank}</div>
+        <div class="lb-avatar" style="background:linear-gradient(135deg,hsl(${rank*37},60%,35%),hsl(${rank*37+120},60%,25%))">${u.n.charAt(0)}</div>
+        <div class="lb-info">
+          <div class="lb-name">${u.n} ${u.isMe?'<span style="color:var(--cyan);font-size:10px">(You)</span>':''}</div>
+          <div class="lb-lvl">Level ${u.l}</div>
+        </div>
+        <div class="lb-score">${ZT.fmt(u.s)} Z</div>
+      </div>`;
+    }).join('') || '';
+  }
+};
+
+// ============================================================
+// PROFILE
+// ============================================================
+ZT.profile = {
+  async render() {
+    const s = ZT.state;
+    const init = (s.user.name||'Z').charAt(0).toUpperCase();
+    const pa = document.getElementById('profile-avatar-big');
+    const pu = document.getElementById('profile-username');
+    const pid = document.getElementById('profile-id');
+    const plf = document.getElementById('profile-level-full');
+    if (pa) pa.textContent = init;
+    if (pu) pu.textContent = s.user.name;
+    if (pid) pid.textContent = `ID: #${String(s.user.id || '000000').substr(-6).toUpperCase()}`;
+    if (plf) plf.textContent = `Level ${s.level} — ${ZT.cfg.levelNames[s.level-1]||'Legend'}`;
+
+    const referralCount = ZT.fb.ready ? (await ZT.fb.fetchReferrals()).length : 0;
+
+    const ps = document.getElementById('profile-stats');
+    if (ps) {
+      ps.innerHTML = [
+        ['<i class="fa-solid fa-sack-dollar"></i>', ZT.fmt(s.balance) + ' Z', 'Current Balance'],
+        ['<i class="fa-solid fa-hashtag"></i>', ZT.fmt(s.tapCount), 'Total Taps'],
+        ['<i class="fa-solid fa-trophy"></i>', 'Level ' + s.level, 'Level'],
+        ['<i class="fa-solid fa-users"></i>', referralCount, 'Referrals'],
+        ['<i class="fa-solid fa-infinity"></i>', ZT.fmt(s.lifetime) + ' Z', 'Lifetime Earned'],
+        ['<i class="fa-solid fa-bolt"></i>', ZT.fmt(s.autoGen) + '/hr', 'Auto Gen']
+      ].map(([ic,v,l]) => `<div class="p-stat">
+        <div style="font-size:20px;margin-bottom:4px">${ic}</div>
+        <div class="ps-val">${v}</div>
+        <div class="ps-label">${l}</div>
+      </div>`).join('');
+    }
+
+    // Achievements
+    const ag = document.getElementById('achievements-grid');
+    if (ag) {
+      const achs = [
+        { icon:'<i class="fa-solid fa-hand-pointer"></i>', name:'First Tap',    unlocked: s.tapCount >= 1 },
+        { icon:'<i class="fa-solid fa-check-double"></i>', name:'1K Taps',      unlocked: s.tapCount >= 1000 },
+        { icon:'<i class="fa-solid fa-fire"></i>', name:'10K Taps',     unlocked: s.tapCount >= 10000 },
+        { icon:'<i class="fa-solid fa-star"></i>', name:'100K Taps',    unlocked: s.tapCount >= 100000 },
+        { icon:'<i class="fa-solid fa-users"></i>', name:'Ref Master',   unlocked: s.referrals.length >= 5 },
+        { icon:'<i class="fa-solid fa-gem"></i>', name:'ZERO Legend',  unlocked: s.level >= 10 },
+        { icon:'<i class="fa-solid fa-bolt"></i>', name:'Level 5',      unlocked: s.level >= 5 },
+        { icon:'<i class="fa-solid fa-rocket"></i>', name:'10K ZERO',     unlocked: s.lifetime >= 10000 },
+        { icon:'<i class="fa-solid fa-crown"></i>', name:'100K ZERO',    unlocked: s.lifetime >= 100000 }
+      ];
+      ag.innerHTML = achs.map(a => `<div class="achievement ${a.unlocked?'unlocked':'locked'}">
+        <div class="ach-icon">${a.icon}</div>
+        <div class="ach-name">${a.name}</div>
+      </div>`).join('');
+    }
+  }
+};
+
+// ============================================================
+// WALLET
+// ============================================================
+ZT.wallet = {
+  render() {
+    const s = ZT.state;
+    const rows = document.getElementById('wallet-rows');
+    if (!rows) return;
+    const items = [
+      ['<i class="fa-solid fa-sack-dollar"></i>', 'Current Balance', ZT.fmt(s.balance) + ' ZERO'],
+      ['<i class="fa-solid fa-infinity"></i>', 'Lifetime Earned', ZT.fmt(s.lifetime) + ' ZERO'],
+      ['<i class="fa-solid fa-hand-pointer"></i>', 'Earned from Taps', ZT.fmt(Math.floor(s.lifetime * 0.7)) + ' ZERO'],
+      ['<i class="fa-solid fa-bullseye"></i>', 'Earned from Missions', ZT.fmt(Math.floor(s.lifetime * 0.15)) + ' ZERO'],
+      ['<i class="fa-solid fa-users"></i>', 'Earned from Referrals', ZT.fmt(s.refEarned || 4350) + ' ZERO'],
+      ['<i class="fa-solid fa-wrench"></i>', 'Spent on Upgrades', '—'],
+    ];
+    rows.innerHTML = items.map(([ic, label, val]) => `
+      <div class="wallet-row">
+        <div class="wr-label"><span>${ic}</span>${label}</div>
+        <div class="wr-val">${val}</div>
+      </div>
+    `).join('');
+  }
+};
+
+// ============================================================
+// SETTINGS
+// ============================================================
+ZT.settings = {
+  render() {
+    const s = ZT.state;
+    const cont = document.getElementById('settings-content');
+    if (!cont) return;
+    const toggle = (key) => `<div class="toggle ${s.settings[key]?'on':''}" onclick="ZT.settings.toggle('${key}')"></div>`;
+    cont.innerHTML = `
+      <div class="settings-section">
+        <div class="settings-group-title">Experience</div>
+        <div class="setting-row" onclick="ZT.settings.toggle('sound')">
+          <div class="setting-icon"><i class="fa-solid fa-volume-high"></i></div>
+          <div><div class="setting-label">Sound Effects</div><div class="setting-sub">Tap and reward sounds</div></div>
+          ${toggle('sound')}
+        </div>
+        <div class="setting-row" onclick="ZT.settings.toggle('haptic')">
+          <div class="setting-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+          <div><div class="setting-label">Haptic Feedback</div><div class="setting-sub">Vibration on tap</div></div>
+          ${toggle('haptic')}
+        </div>
+        <div class="setting-row" onclick="ZT.settings.toggle('animations')">
+          <div class="setting-icon"><i class="fa-solid fa-sparkles"></i></div>
+          <div><div class="setting-label">Animations</div><div class="setting-sub">Core and UI effects</div></div>
+          ${toggle('animations')}
+        </div>
+        <div class="setting-row" onclick="ZT.settings.toggle('reducedFx')">
+          <div class="setting-icon"><i class="fa-solid fa-battery-full"></i></div>
+          <div><div class="setting-label">Reduced Effects</div><div class="setting-sub">Save battery on low-end devices</div></div>
+          ${toggle('reducedFx')}
+        </div>
+        <div class="setting-row" onclick="ZT.settings.toggleTheme()">
+          <div class="setting-icon"><i class="fa-solid ${s.settings.theme==='dark'?'fa-moon':'fa-sun'}"></i></div>
+          <div><div class="setting-label">Appearance</div><div class="setting-sub">${s.settings.theme==='dark'?'Dark mode':'Light mode'}</div></div>
+          <div class="toggle ${s.settings.theme==='dark'?'on':''}"></div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-group-title">Account</div>
+        <div class="setting-row" onclick="ZT.nav.go('profile')">
+          <div class="setting-icon"><i class="fa-solid fa-user"></i></div>
+          <div><div class="setting-label">Profile</div><div class="setting-sub">View your stats and achievements</div></div>
+          <div style="color:var(--muted)">›</div>
+        </div>
+        <div class="setting-row" onclick="ZT.nav.go('wallet')">
+          <div class="setting-icon"><i class="fa-solid fa-gem"></i></div>
+          <div><div class="setting-label">Wallet</div><div class="setting-sub">ZERO balance breakdown</div></div>
+          <div style="color:var(--muted)">›</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-group-title">About</div>
+        <div class="setting-row">
+          <div class="setting-icon"><i class="fa-solid fa-circle-info"></i></div>
+          <div><div class="setting-label">About ZERO TAP</div><div class="setting-sub">Version 1.0.0</div></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-icon"><i class="fa-solid fa-lock"></i></div>
+          <div><div class="setting-label">Privacy Policy</div><div class="setting-sub">How we handle your data</div></div>
+          <div style="color:var(--muted)">›</div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-icon"><i class="fa-solid fa-circle-question"></i></div>
+          <div><div class="setting-label">Help & Support</div><div class="setting-sub">Get help with ZERO TAP</div></div>
+          <div style="color:var(--muted)">›</div>
+        </div>
+      </div>
+      <div style="padding:0 18px 30px">
+        <div style="text-align:center;font-size:11px;color:var(--text-dim);line-height:1.7">
+          <i class="fa-solid fa-bolt"></i> ZERO TAP v1.0.0<br>
+          Demo Mode — Connect backend for live data<br>
+          <span style="color:var(--violet)">ZERO Network © 2026</span>
+        </div>
+      </div>
+    `;
+  },
+  toggle(key) {
+    ZT.state.settings[key] = !ZT.state.settings[key];
+    ZT.settings.render();
+    ZT.save();
+  },
+  toggleTheme() {
+    const s = ZT.state;
+    s.settings.theme = s.settings.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', s.settings.theme);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', s.settings.theme === 'dark' ? '#020817' : '#f5f7fb');
+    ZT.settings.render();
+    ZT.save();
+  }
+};
+
+// ============================================================
+// START
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // Start boot sequence
+  ZT.boot();
+});
+</script>
+</body>
+</html>
